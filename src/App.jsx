@@ -1,11 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
+import UserList from "./Components/UserList";
+import Toast from "./Components/Toast";
+import UserForm from "./Components/UserForm";
 
-function App() {
+export default function App() {
   const [name, setName] = useState("");
   const [users, setUsers] = useState([]);
   const [editId, setEditId] = useState(null);
+  const [toast, setToast] = useState({ show: false, message: "", type: "" });
 
   const inputRef = useRef(null);
+
+  const showToast = (message, type = "success") => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: "", type: "" }), 2000);
+  };
 
   const saveToLocalStorage = (data) => {
     localStorage.setItem("users", JSON.stringify(data));
@@ -14,12 +23,7 @@ function App() {
   const addUser = () => {
     if (name.trim() === "") return;
 
-    const newUser = {
-      id: Date.now(),
-      name,
-    };
-
-    const updatedUsers = [...users, newUser];
+    const updatedUsers = [...users, { id: Date.now(), name }];
     setUsers(updatedUsers);
     saveToLocalStorage(updatedUsers);
     setName("");
@@ -30,67 +34,69 @@ function App() {
     const updatedUsers = users.map((user) =>
       user.id === editId ? { ...user, name } : user,
     );
+
     setUsers(updatedUsers);
     saveToLocalStorage(updatedUsers);
+    showToast("Your Samurai name has been updated", "update");
+
     setEditId(null);
     setName("");
     inputRef.current.focus();
   };
 
   const deleteUser = (id) => {
+    const deletedUser = users.find((u) => u.id === id);
     const filteredUsers = users.filter((user) => user.id !== id);
+
     setUsers(filteredUsers);
     saveToLocalStorage(filteredUsers);
+    showToast(
+      `Your Samurai name "${deletedUser?.name}" has been deleted`,
+      "delete",
+    );
   };
 
   useEffect(() => {
-    const SavedUsers = JSON.parse(localStorage.getItem("users")) || [];
-    setUsers(SavedUsers);
+    const savedUsers = JSON.parse(localStorage.getItem("users")) || [];
+    setUsers(savedUsers);
   }, []);
 
   return (
-    <div>
-      <h1>React CRUD with localStorage</h1>
+    <div
+      className="relative min-h-screen flex items-center justify-center px-4 bg-cover bg-center"
+      style={{
+        backgroundImage: "url('https://wallpapercave.com/wp/gBmXVu0.jpg')",
+      }}
+    >
+      <div className="absolute inset-0 bg-black/60"></div>
 
-      <input
-        ref={inputRef}
-        type="text"
-        placeholder="Enter name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <Toast toast={toast} />
 
-      {editId ? (
-        <button onClick={updateUser}>Update</button>
-      ) : (
-        <button onClick={addUser}>Add</button>
-      )}
+      <div className="relative w-full max-w-md rounded-3xl bg-white/75 backdrop-blur-xl shadow-2xl p-7 border border-white/30">
+        <h1 className="text-3xl font-extrabold text-center mb-2 text-gray-800">
+          User Manager
+        </h1>
+        <p className="text-center text-gray-500 text-sm mb-6">
+          React CRUD with localStorage
+        </p>
 
-      <ul>
-        {users.map((user) => (
-          <li key={user.id}>
-            {user.name}
-            <button
-              onClick={() => {
-                setEditId(user.id);
-                setName(user.name);
-                inputRef.current.focus();
-              }}
-            >
-              Edit
-            </button>
-            <button
-              onClick={() => {
-                deleteUser(user.id);
-              }}
-            >
-              Delete
-            </button>
-          </li>
-        ))}
-      </ul>
+        <UserForm
+          name={name}
+          setName={setName}
+          editId={editId}
+          addUser={addUser}
+          updateUser={updateUser}
+          inputRef={inputRef}
+        />
+
+        <UserList
+          users={users}
+          setEditId={setEditId}
+          setName={setName}
+          inputRef={inputRef}
+          deleteUser={deleteUser}
+        />
+      </div>
     </div>
   );
 }
-
-export default App;
